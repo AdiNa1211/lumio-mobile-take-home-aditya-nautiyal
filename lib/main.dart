@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-// Placeholder until the app is wired up in a later commit.
-void main() => runApp(
-  const MaterialApp(home: Scaffold(body: Center(child: Text('Lumio')))),
-);
+import 'app/bootstrap.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(await bootstrap());
+}
