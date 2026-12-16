@@ -70,13 +70,23 @@ class _AppViewState extends State<_AppView> {
         colorSchemeSeed: Colors.teal,
         brightness: Brightness.dark,
       ),
-      // keep the debug panel under every screen
-      builder: (context, child) => Column(
-        children: [
-          Expanded(child: child!),
-          const DebugPanel(),
-        ],
-      ),
+      builder: (context, child) {
+        // hide the panel while typing, else the screen gets the keyboard gap twice
+        final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+        return Column(
+          children: [
+            // the panel handles the bottom safe area, so the screen shouldn't
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: child!,
+              ),
+            ),
+            if (!typing) const DebugPanel(),
+          ],
+        );
+      },
       home: BlocConsumer<SessionCubit, SessionState>(
         listenWhen: (a, b) => a.status != b.status,
         // if we get signed out from inside a chat, go back to the first screen
