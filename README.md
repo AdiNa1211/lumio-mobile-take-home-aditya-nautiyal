@@ -188,6 +188,19 @@ normalised index cached in the database and update it incrementally, and only
 resolve names for numbers actually on screen. Confirm with the same timeline:
 no frames over 16 ms during startup.
 
+## Nice to have
+
+* **Platform channel (Kotlin and Swift):** `lumio/device_info` returns the
+  device model and battery level, shown at the top of the debug panel. Dart:
+  `lib/data/device/device_info_channel.dart` (returns null if the native side
+  is missing, so it never crashes). Android: `MainActivity.kt`. iOS: inside
+  `AppDelegate.swift`, so no Xcode project changes are needed. The Android side
+  was built and run on real devices. I had no Mac, so the Swift side is written
+  but not compiled or run.
+* **Dark mode:** follows the system setting.
+* **Arabic:** each message picks its own text direction, so Arabic reads right
+  to left. The app itself isn't localised and the layout doesn't mirror.
+
 ## Trade-offs
 
 * Unconfirmed messages are shown below all confirmed ones. If a retry is slow,

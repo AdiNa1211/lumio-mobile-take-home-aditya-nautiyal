@@ -49,6 +49,15 @@ class DebugPanel extends StatelessWidget {
                   ),
                 ),
                 if (s.expanded) ...[
+                  if (s.device != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, left: 22),
+                      child: Text(
+                        s.device!,
+                        key: const Key('debug-device'),
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ),
                   Wrap(
                     spacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
