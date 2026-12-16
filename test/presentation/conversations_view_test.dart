@@ -66,4 +66,38 @@ void main() {
     expect(find.byIcon(Icons.done_all), findsOneWidget);
     expect(find.text('Connecting…'), findsOneWidget);
   });
+
+  testWidgets('empty list shows a spinner until the server list arrives', (
+    tester,
+  ) async {
+    final cubit = _MockConversationsCubit();
+    when(() => cubit.state).thenReturn(
+      const ConversationsState(
+        loaded: true,
+        connection: ConnectionStatus.online,
+      ),
+    );
+
+    Widget app() => MaterialApp(
+      key: UniqueKey(),
+      home: BlocProvider<ConversationsCubit>.value(
+        value: cubit,
+        child: const ConversationsView(),
+      ),
+    );
+
+    await tester.pumpWidget(app());
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('No conversations yet'), findsNothing);
+
+    when(() => cubit.state).thenReturn(
+      const ConversationsState(
+        loaded: true,
+        synced: true,
+        connection: ConnectionStatus.online,
+      ),
+    );
+    await tester.pumpWidget(app());
+    expect(find.text('No conversations yet'), findsOneWidget);
+  });
 }

@@ -9,6 +9,21 @@ import '../helpers/harness.dart';
 
 void main() {
   group('SyncEngine', () {
+    test('firstSync completes only after the list is fetched', () {
+      fakeAsync((async) {
+        final h = Harness(async, manualConnection: true)..start();
+        var synced = false;
+        h.repo.firstSync.then((_) => synced = true);
+        h.elapse(const Duration(seconds: 1));
+        expect(synced, isFalse);
+
+        h.server.lastConnection.emit(const ReadyEvent());
+        h.elapse(const Duration(seconds: 1));
+        expect(synced, isTrue);
+        h.dispose();
+      });
+    });
+
     test('duplicate and out-of-order events: each message once, by seq', () {
       fakeAsync((async) {
         final h = Harness(async, manualConnection: true)..start();

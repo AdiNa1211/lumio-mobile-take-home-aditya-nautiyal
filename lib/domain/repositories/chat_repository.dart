@@ -9,6 +9,9 @@ abstract interface class ChatRepository {
   /// Emits a conversation id whenever anything in it changed locally.
   Stream<String> get changes;
 
+  /// Completes once the conversation list has come from the server at least once.
+  Future<void> get firstSync;
+
   Future<List<ConversationSummary>> conversations();
   Future<ConversationSummary?> conversation(String conversationId);
 

@@ -48,6 +48,41 @@ void main() {
       });
     });
 
+    test('back online after a long outage: sends go out right away', () {
+      fakeAsync((async) {
+        final h = Harness(async)..start();
+        h.inner.online = false;
+        h.wait(h.repo.sendMessage('c4', 'one'));
+        h.wait(h.repo.sendMessage('c4', 'two'));
+        // long enough for the reconnect backoff to reach its 30 s cap
+        h.elapse(const Duration(seconds: 90));
+
+        h.inner.online = true;
+        h.repo.reconnectNow();
+        h.elapse(const Duration(seconds: 2));
+
+        final mine = h.messages('c4').where((m) => m.isMine);
+        expect(mine.map((m) => m.text), containsAll(['one', 'two']));
+        expect(mine.every((m) => m.status != MessageStatus.pending), isTrue);
+        h.dispose();
+      });
+    });
+
+    test('sending while waiting to reconnect tries the connection now', () {
+      fakeAsync((async) {
+        final h = Harness(async)..start();
+        h.inner.online = false;
+        h.elapse(const Duration(seconds: 90));
+        h.inner.online = true; // no reconnectNow: the send should do it
+
+        h.wait(h.repo.sendMessage('c4', 'hello?'));
+        h.elapse(const Duration(seconds: 2));
+
+        expect(h.messages('c4').last.status, isNot(MessageStatus.pending));
+        h.dispose();
+      });
+    });
+
     test('a message saved offline survives an app restart and sends once', () {
       fakeAsync((async) {
         final store = InMemoryChatLocalDataSource();

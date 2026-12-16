@@ -42,6 +42,8 @@ class SyncEngine {
 
   final _statusCtrl = StreamController<ConnectionStatus>.broadcast();
   final _readyCtrl = StreamController<void>.broadcast();
+  final _listSynced = Completer<void>();
+  Completer<void>? _wake;
   final Map<String, Future<void>> _tailSyncs = {};
   final Set<String> _tailRerun = {};
 
@@ -58,6 +60,9 @@ class SyncEngine {
   /// Fires after each ReadyEvent; the outbox uses it to resume.
   Stream<void> get onReady => _readyCtrl.stream;
 
+  /// Completes once the server's conversation list has been saved locally.
+  Future<void> get firstListSync => _listSynced.future;
+
   /// True between ReadyEvent and the connection closing.
   bool get isReady => _ready;
 
@@ -70,6 +75,7 @@ class SyncEngine {
   void stop() {
     _running = false;
     _generation++;
+    reconnectNow();
     _ready = false;
     _conn?.close();
     _conn = null;
@@ -103,8 +109,27 @@ class SyncEngine {
       if (!_alive(gen)) return;
       if (gotReady) _reconnect.reset();
       _setStatus(ConnectionStatus.waitingToRetry);
-      await Future<void>.delayed(_reconnect.next());
+      await _sleep(_reconnect.next());
     }
+  }
+
+  /// Backoff wait that [reconnectNow] can cut short.
+  Future<void> _sleep(Duration d) {
+    final wake = _wake = Completer<void>();
+    final timer = Timer(d, () {
+      if (!wake.isCompleted) wake.complete();
+    });
+    return wake.future.whenComplete(() {
+      timer.cancel();
+      if (identical(_wake, wake)) _wake = null;
+    });
+  }
+
+  /// Skips the rest of the backoff wait, e.g. when the network comes back.
+  void reconnectNow({bool resetBackoff = true}) {
+    if (resetBackoff) _reconnect.reset();
+    final wake = _wake;
+    if (wake != null && !wake.isCompleted) wake.complete();
   }
 
   /// Listens until the stream closes. Returns whether Ready was seen.
@@ -219,6 +244,7 @@ class SyncEngine {
       );
       _onChanged(r.id);
     }
+    if (!_listSynced.isCompleted) _listSynced.complete();
     await Future.wait(remote.map((r) => _catchUpConversation(r.id)));
   }
 

@@ -41,7 +41,9 @@ class LumioApp extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => SessionCubit(session)),
-          BlocProvider(create: (_) => DebugCubit(server)),
+          BlocProvider(
+            create: (_) => DebugCubit(server, onBackOnline: chat.reconnectNow),
+          ),
         ],
         child: const _AppView(),
       ),

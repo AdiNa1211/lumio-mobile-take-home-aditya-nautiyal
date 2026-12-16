@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../domain/entities/connection_status.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../../domain/repositories/contacts_repository.dart';
 import '../chat/chat_page.dart';
@@ -37,9 +36,7 @@ class ConversationsView extends StatelessWidget {
             Expanded(
               child: state.items.isEmpty
                   ? Center(
-                      child:
-                          state.loaded &&
-                              state.connection == ConnectionStatus.online
+                      child: state.loaded && state.synced
                           ? const Text('No conversations yet')
                           : const CircularProgressIndicator(),
                     )

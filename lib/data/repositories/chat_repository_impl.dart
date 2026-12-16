@@ -81,6 +81,12 @@ class ChatRepositoryImpl implements ChatRepository {
   @override
   Stream<String> get changes => _changes.stream;
 
+  @override
+  Future<void> get firstSync => _engine.firstListSync;
+
+  /// Call when connectivity returns so we don't sit out a long backoff.
+  void reconnectNow() => _engine.reconnectNow();
+
   // ------------------------------------------------------------- reading
 
   @override
@@ -211,6 +217,8 @@ class ChatRepositoryImpl implements ChatRepository {
       ),
     );
     _notify(conversationId);
+    // the user is waiting on this one, so try the connection again now
+    _engine.reconnectNow(resetBackoff: false);
     unawaited(_outbox.kickConversation(conversationId));
   }
 

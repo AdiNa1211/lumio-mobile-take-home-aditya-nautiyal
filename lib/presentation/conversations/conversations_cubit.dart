@@ -19,6 +19,11 @@ class ConversationsCubit extends Cubit<ConversationsState> {
       contacts.changes.listen((_) => refresh()),
       chat.connectionChanges.listen((s) => emit(state.copyWith(connection: s))),
     ];
+    unawaited(
+      chat.firstSync.then((_) {
+        if (!isClosed) emit(state.copyWith(synced: true));
+      }),
+    );
     refresh();
   }
 

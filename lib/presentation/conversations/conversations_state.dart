@@ -19,23 +19,30 @@ class ConversationsState extends Equatable {
   const ConversationsState({
     this.items = const [],
     this.loaded = false,
+    this.synced = false,
     this.connection = ConnectionStatus.connecting,
   });
 
   final List<ConversationItem> items;
   final bool loaded;
+
+  /// The server's list has arrived once, so an empty list really is empty.
+  final bool synced;
+
   final ConnectionStatus connection;
 
   ConversationsState copyWith({
     List<ConversationItem>? items,
     bool? loaded,
+    bool? synced,
     ConnectionStatus? connection,
   }) => ConversationsState(
     items: items ?? this.items,
     loaded: loaded ?? this.loaded,
+    synced: synced ?? this.synced,
     connection: connection ?? this.connection,
   );
 
   @override
-  List<Object?> get props => [items, loaded, connection];
+  List<Object?> get props => [items, loaded, synced, connection];
 }

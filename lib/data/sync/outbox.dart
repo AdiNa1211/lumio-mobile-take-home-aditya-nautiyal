@@ -40,9 +40,14 @@ class Outbox {
 
   final Set<String> _activeLanes = {};
   final Set<String> _rerun = {};
+  final Map<String, Completer<void>> _sleeping = {};
 
   /// Starts a lane for every chat with pending messages.
   Future<void> kick() async {
+    // lanes still waiting out a retry from before the reconnect go now
+    for (final c in _sleeping.values.toList()) {
+      if (!c.isCompleted) c.complete();
+    }
     final pending = await _store.pendingMessages();
     for (final conv in pending.map((m) => m.conversationId).toSet()) {
       unawaited(kickConversation(conv));
@@ -108,8 +113,19 @@ class Outbox {
         );
         _onChanged(m.conversationId);
         if (!retry) return true;
-        await Future<void>.delayed(backoff.next());
+        await _sleep(m.conversationId, backoff.next());
       }
     }
+  }
+
+  Future<void> _sleep(String conv, Duration d) {
+    final wake = _sleeping[conv] = Completer<void>();
+    final timer = Timer(d, () {
+      if (!wake.isCompleted) wake.complete();
+    });
+    return wake.future.whenComplete(() {
+      timer.cancel();
+      if (identical(_sleeping[conv], wake)) _sleeping.remove(conv);
+    });
   }
 }

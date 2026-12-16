@@ -46,8 +46,10 @@ class DebugCubit extends Cubit<DebugState> {
   DebugCubit(
     this._server, {
     DeviceInfoChannel deviceInfo = const DeviceInfoChannel(),
+    void Function()? onBackOnline,
     Duration poll = const Duration(milliseconds: 500),
-  }) : super(
+  }) : _onBackOnline = onBackOnline,
+       super(
          DebugState(
            online: _server.online,
            stats: _server.stats.toString(),
@@ -60,6 +62,9 @@ class DebugCubit extends Cubit<DebugState> {
   }
 
   final FakeChatServer _server;
+
+  /// Plays the part of a connectivity listener in a real app.
+  final void Function()? _onBackOnline;
   late final Timer _timer;
   int _peerCount = 0;
 
@@ -76,6 +81,7 @@ class DebugCubit extends Cubit<DebugState> {
 
   void setOnline(bool value) {
     _server.online = value;
+    if (value) _onBackOnline?.call();
     _sync();
   }
 
