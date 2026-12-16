@@ -27,6 +27,17 @@ void main() {
       });
     });
 
+    test('sign-in retries a flaky network call instead of failing', () {
+      fakeAsync((async) {
+        final h = Harness(async);
+        h.wait(h.session.restore());
+        h.server.failNextSignIns = 2;
+        h.wait(h.session.signIn());
+        expect(h.session.status, SessionStatus.signedIn);
+        h.inner.dispose();
+      });
+    });
+
     test('a call that starts after the refresh reuses the new token', () {
       fakeAsync((async) {
         final h = Harness(async);

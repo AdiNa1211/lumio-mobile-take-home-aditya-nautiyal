@@ -16,6 +16,9 @@ class TestServer implements ChatServer {
   /// send() throws before reaching the server while true.
   bool failSends = false;
 
+  /// The next N signIn() calls throw NetworkException.
+  int failNextSignIns = 0;
+
   /// The next N refresh() calls throw NetworkException.
   int failNextRefreshes = 0;
 
@@ -28,7 +31,13 @@ class TestServer implements ChatServer {
   String get myPhone => inner.myPhone;
 
   @override
-  Future<Tokens> signIn() => inner.signIn();
+  Future<Tokens> signIn() async {
+    if (failNextSignIns > 0) {
+      failNextSignIns--;
+      throw const NetworkException('scripted sign-in failure');
+    }
+    return inner.signIn();
+  }
 
   @override
   Future<Tokens> refresh(String refreshToken) async {

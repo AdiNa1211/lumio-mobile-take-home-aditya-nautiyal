@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/backoff.dart';
 import '../../domain/entities/session_status.dart';
 import '../../domain/repositories/session_repository.dart';
 import '../../lumio_homework_server.dart';
@@ -50,9 +51,20 @@ class AuthSession implements SessionRepository {
     );
   }
 
+  /// Tries a few times so one flaky call under chaos doesn't show an error.
   @override
-  Future<void> signIn() async {
-    final tokens = await _server.signIn();
+  Future<void> signIn({int attempts = 4}) async {
+    final backoff = Backoff();
+    late Tokens tokens;
+    for (var i = 1; ; i++) {
+      try {
+        tokens = await _server.signIn();
+        break;
+      } on NetworkException {
+        if (i >= attempts) rethrow;
+        await Future<void>.delayed(backoff.next());
+      }
+    }
     await _store.writeTokens(tokens);
     _tokens = tokens;
     _setStatus(SessionStatus.signedIn);
