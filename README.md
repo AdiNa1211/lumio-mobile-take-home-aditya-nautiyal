@@ -4,7 +4,7 @@ A small Flutter chat client that stays correct when the network, the session
 and the server misbehave. It runs against `lib/lumio_homework_server.dart`
 (unchanged) with the **chaos** preset by default.
 
-> Screen recording: `docs/demo.mp4` _(add before submitting, or put a link here)_
+> Screen recording: [`docs/demo.mp4`](docs/demo.mp4) (about 3 minutes, chaos preset, stats line visible)
 
 ## How to run
 
@@ -103,6 +103,13 @@ message shows **failed, tap to retry**; tapping requeues the same row and
 clientId. Pending rows are in SQLite, so they survive the app being killed and
 resend on the next Ready.
 
+**Reconnecting.** While offline, reconnect attempts back off up to 30 s. When
+the network comes back (the debug panel's Online switch plays the part of a
+connectivity listener) the remaining wait is skipped, and outbox lanes that
+were sleeping between retries wake up, so pending messages go out within a few
+seconds. Sending a message while waiting to reconnect also tries the
+connection straight away.
+
 **Catch-up after reconnecting.** After every `ReadyEvent`:
 `fetchConversations` (lastSeq and my server-side read position) →
 for each chat `fetchSince(syncedUpTo)` in pages → `fetchReceipts`. A chat that
@@ -118,7 +125,9 @@ chat reports only up to the end of the gap-free run of loaded messages, so a
 hole is never marked read. `droppedEmits` stays at 0.
 
 **Sign-in.** Retries up to 4 times with backoff, so one failed call under
-chaos doesn't show an error.
+chaos doesn't show an error. After sign-in the chat list shows a spinner until
+the server's conversation list has arrived once, so "No conversations yet"
+only appears when the list really is empty.
 
 **Token refresh.** Every authenticated call goes through `AuthSession.run`. On
 `AuthExpiredException` it refreshes once and retries. Concurrent callers share
@@ -236,13 +245,14 @@ programmer. I set the direction (BLoC, clean architecture, sqflite, track B1)
 and it wrote most of the code, the tests and the first draft of this README,
 which I took in small commits. I reviewed each stage, ran the app on two
 Android devices with the chaos preset, and reported the problems I found
-(sign-in failing under chaos, a gap above the keyboard), which were then
-fixed. I also used it to explain the code back to me file by file, so I can
+(sign-in failing under chaos, a gap above the keyboard, an empty-list message
+shown too early, messages waiting too long after coming back online), which
+were then fixed. I also used it to explain the code back to me file by file, so I can
 walk through and change any part of it live.
 
 ## Tests
 
-`flutter test` runs everything in fake time (`fake_async`), against the real
+`flutter test` runs 54 tests, everything in fake time (`fake_async`), against the real
 `FakeChatServer` with the `quiet` preset, wrapped by `test/helpers/test_server.dart`
 for scripted faults (lost send reply, failing sends, failing refresh, a
 hand-driven connection).
@@ -253,5 +263,6 @@ hand-driven connection).
 | Duplicate and out-of-order events | `sync_engine_test.dart`: duplicate and out-of-order events |
 | Catch-up incl. missed receipt | `sync_engine_test.dart`: catch-up after reconnect fills messages and a missed receipt |
 | Two concurrent AuthExpired, one refresh | `session_test.dart`: two calls hitting AuthExpired at once |
-| Widget test | `conversations_view_test.dart`, `message_bubble_test.dart` |
-| Also | offline send survives restart, fail then tap-to-retry, seq gap fill, markRead only after Ready, revoke signs out, 5,000-message paging, SQL semantics, phone matching, ChatBloc read reporting |
+| Back online after a long outage | `outbox_test.dart`: back online after a long outage, sends go out right away; sending while waiting to reconnect tries the connection now |
+| Widget test | `conversations_view_test.dart` (incl. spinner until the list syncs), `message_bubble_test.dart` |
+| Also | platform channel (mocked), firstSync after the list fetch, offline send survives restart, fail then tap-to-retry, seq gap fill, markRead only after Ready, revoke signs out, 5,000-message paging, SQL semantics, phone matching, ChatBloc read reporting |
