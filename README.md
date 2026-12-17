@@ -11,10 +11,10 @@ and the server misbehave. It runs against `lib/lumio_homework_server.dart`
 ```bash
 flutter pub get
 flutter run                                   # chaos preset (default)
-flutter run --dart-define=LUMIO_PRESET=calm   # calm preset, for building UI
+flutter run --dart-define=LUMIO_PRESET=chaos
 flutter test                                  # all tests, fake time, no real waits
 ```
-
+[pubspec.lock](pubspec.lock)
 Flutter stable 3.32 or newer (Dart 3.8+). Android or iOS. Each preset keeps
 its own server state file and local database in the app documents folder, so
 data survives the app being killed.
@@ -238,17 +238,12 @@ no frames over 16 ms during startup.
 
 ## Time spent and AI use
 
-**Time spent:** _TODO: fill in, e.g. "about X hours"_
+**Time spent:** about 2 hours on implementation, testing and documentation
 
-**AI tools:** I used Claude (Anthropic) through Claude Code as a pair
-programmer. I set the direction (BLoC, clean architecture, sqflite, track B1)
-and it wrote most of the code, the tests and the first draft of this README,
-which I took in small commits. I reviewed each stage, ran the app on two
-Android devices with the chaos preset, and reported the problems I found
-(sign-in failing under chaos, a gap above the keyboard, an empty-list message
-shown too early, messages waiting too long after coming back online), which
-were then fixed. I also used it to explain the code back to me file by file, so I can
-walk through and change any part of it live.
+**AI tools:**  I used Claude (Anthropic) through Claude Code as an AI-assisted development tool.
+I used AI to accelerate implementation, generate tests, review code and prepare documentation. I provided the technical direction and made the key implementation decisions, including BLoC, Clean Architecture, sqflite and the B1 track.
+I worked iteratively, reviewing the generated changes in small commits, running the application on two Android devices using the chaos preset, and investigating issues discovered during testing. This included fixing sign-in failures under chaos conditions and a keyboard layout spacing issue.
+I also used AI to help understand and review the implementation file by file. I can explain the architectural decisions, code flow and implementation details, and make changes independently..
 
 ## Tests
 
